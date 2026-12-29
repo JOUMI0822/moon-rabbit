@@ -13,7 +13,7 @@ body{background:var(--sky);color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple 
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 h1,h2,b,button,.num{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400}
 h1,h2,p{margin:0}
-p,span,small{word-break:keep-all}
+p,li,span,small{word-break:keep-all}
 button:disabled{opacity:.45;cursor:default}
 button{font-size:18px;color:var(--ink);background:none;border:0;min-height:44px;cursor:pointer;border-radius:14px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
@@ -22,7 +22,7 @@ button{font-size:18px;color:var(--ink);background:none;border:0;min-height:44px;
 #home header{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #gear{pointer-events:auto;flex:none;display:flex;align-items:center;gap:7px;min-height:50px;padding:0 16px 0 12px;background:var(--cream);border:3px solid var(--ink);border-radius:25px;box-shadow:0 4px 0 var(--ink);font-size:19px;text-shadow:none}
 #gear:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.row2{display:flex;justify-content:space-between;align-items:center;gap:12px}#setm .row2 button{padding:0 18px}#setm p{font-size:15px}#setm>div{text-align:left}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:12px}#setm .row2 button{padding:0 18px}#setm p{font-size:15px}#credm p,#credm li{font-size:15px}#credm h3{margin:6px 0 -8px;font:20px Jua,"Apple SD Gothic Neo",sans-serif}#credm ul{margin:0;padding-left:1.1em;display:grid;gap:8px}#credm li b{font-size:17px}#credm a{color:#0d615e;font-weight:700}#setm>div{text-align:left}
 h1{font-size:clamp(38px,8vw,60px);line-height:1.05}
 #home header p{margin-top:6px;font-weight:700;max-width:24em}
 .panel{pointer-events:auto;will-change:transform;background:var(--cream);border-radius:28px 28px 0 0;padding:18px 18px 20px;display:grid;grid-auto-rows:max-content;gap:12px;max-height:72vh;overflow-y:auto}
@@ -197,8 +197,24 @@ input[type=number]{font:18px Jua,sans-serif;text-align:center;color:var(--ink);b
    <p>연습 모드에서는 체력이 다 닳아도 끝까지 할 수 있어. 치는 게 자꾸 "느림"이면 보정을 오른쪽으로 옮겨.</p>
    <p>고리가 칸에 딱 붙는 순간 화살표 방향으로 그어. 손을 떼지 않고 이어서 그어도 돼.</p>
    <p>별, 연꽃, 방석, 조개 모양 칸은 쉬는 칸이야. 색이 가운데까지 다 차면 출발해. 노란 육각 칸은 연속 구간의 시작과 끝이야.</p>
-   <p class="keys">국악기 소리: 국립국악원 '국악기 디지털 음원'(gugak.go.kr/digitaleum), 공공누리 제1유형. 박자에 맞게 자르고 줄여서 썼어.</p>
    <p class="keys">키보드: 방향키(대각선은 두 개를 같이), 또는 Q W E / A D / Z X C. 연타는 스페이스바. 멈춤은 Esc.</p>
+   <button type="button" class="hot" id="cred">노래와 소리 출처 보기</button>
+</div></div>
+
+<div class="modal" id="credm" role="dialog" aria-label="노래와 소리 출처" hidden><div>
+ <div class="row2"><h2>노래와 소리 출처</h2><button type="button" class="soft" id="credx">닫기</button></div>
+ <p>게임 아이디어와 방향은 만든 사람이 정했고, 코드, 그림, 새로 지은 노래, 편곡은 AI인 Claude로 만들었어.</p>
+ <h3>새로 지은 노래 8곡</h3>
+ <p>떡방아 콩콩, 구름 징검다리, 보름달 질주, 등불 왈츠, 비 오는 골목, 오락실 대소동, 혜성 꼬리잡기, 도깨비 잔치(가락은 새로 지었고, 장단은 별달거리를 바탕으로 했어)</p>
+ <h3>전해 오는 우리 음악 3곡</h3>
+ <ul><li><b>아리랑</b> 전래 민요 경기아리랑. <a href="https://en.wikipedia.org/wiki/Arirang" target="_blank" rel="noopener">위키백과</a>에 실린 악보를 바탕으로 옮긴 가락에 새로 편곡했어.</li>
+ <li><b>밀양아리랑</b> 전래 민요. <a href="https://thesession.org/tunes/17779" target="_blank" rel="noopener">The Session 악보</a>를 보고 옮겨서 새로 편곡했어.</li>
+ <li><b>별달거리</b> 영남농악의 전래 장단. 중간에 새로 만든 장단을 섞었어.</li></ul>
+ <h3>국악기와 추임새 녹음</h3>
+ <p>본 저작물은 '국립국악원'에서 작성하여 공공누리 제1유형으로 개방한 '국악기 디지털 음원'을 이용하였으며, 해당 저작물은 <a href="https://www.gugak.go.kr/digitaleum" target="_blank" rel="noopener">국립국악원 누리집</a>에서 무료로 내려받으실 수 있습니다.</p>
+ <p>가야금 연주 윤다영. 추임새 정회석, 강효주, 염경애. 자르고, 음량과 음정을 맞추고, 파일 크기를 줄여서 썼어. 국립국악원이 이 게임을 후원하거나 보증하는 건 아니야. 정리된 파일은 <a href="https://github.com/songchez/garak-ieum" target="_blank" rel="noopener">가락이음</a>과 <a href="https://github.com/DeveloperAcademy-POSTECH/2026-C6-M10-MUSA" target="_blank" rel="noopener">MUSA</a>에서 받았어.</p>
+ <h3>그 밖의 소리와 글꼴</h3>
+ <p>나머지 악기와 효과음은 녹음 없이 코드로 만든 소리야. 글꼴은 Jua와 Noto Sans KR(SIL Open Font License)이야.</p>
 </div></div>
 
 <div class="modal" id="track" hidden><div>
@@ -1441,8 +1457,11 @@ addEventListener('click',()=>{if(!bgm&&RESTS.includes(mode)&&!$('file').disabled
 $('bgm').onchange=e=>{set.bgm=e.target.checked;save();if(set.bgm)startBgm(run.s);else stopBgm()};
 const sheet=v=>{$('setm').hidden=!v;$(v?'setx':'gear').focus({preventScroll:true})};
 $('gear').onclick=()=>sheet(true);$('setx').onclick=()=>sheet(false);
+const credits=v=>{$('credm').hidden=!v;$('setm').hidden=v;$(v?'credx':'cred').focus({preventScroll:true})};
+$('cred').onclick=()=>credits(true);$('credx').onclick=()=>credits(false);
+$('credm').onclick=e=>{if(e.target===$('credm'))credits(false)};
 $('setm').onclick=e=>{if(e.target===$('setm'))sheet(false)};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('setm').hidden)sheet(false)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('credm').hidden)credits(false);else if(!$('setm').hidden)sheet(false)});
 
 goHome();document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
