@@ -454,6 +454,12 @@ function tone(out,t,m,len,vol,type,cut){
  if(cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(cut*.25,t+len);o.connect(f).connect(g)}else o.connect(g);
  g.connect(out);o.start(t);o.stop(t+len+.02);
 }
+/* 뒤에 은은하게 깔리는 화음 하나. 앞뒤 화음과 살짝 겹쳐서 음 사이가 텅 비지 않게 한다 */
+function pad(out,t,m,len,vol){
+ const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(m);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.15);g.gain.setValueAtTime(vol,t+len);g.gain.linearRampToValueAtTime(0,t+len+.25);
+ o.connect(g).connect(out);o.start(t);o.stop(t+len+.27);
+}
 function hit(out,t,len,vol,type,freq){
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+len+.02);
@@ -572,6 +578,7 @@ function arrange(s){
   const lead=b<intro(s),ph=lead?-1:(b-intro(s))>>2,part=lead?'':s.form[ph],bi=(b-intro(s))&3;
   const [root,minor]=s.chords[lead?0:bi],low=s.key-24+root,busy=ph>=1;
   const soft=s.soft?.55:1,kick=s.kick||[0,4],snare=s.snare||[2,6];
+  if(s.lead!=='chip')add(b,0,(o,t)=>[0,minor?3:4,7].forEach(n=>{let m=s.key+root+n;while(m>s.key+9)m-=12;pad(o,t,m,slots(s)*e,.034)}));
   for(const k of kick)add(b,k,(o,t)=>thump(o,t,.75*soft));
   for(const k of snare)add(b,k,(o,t)=>hit(o,t,.13,.3*soft,'bandpass',1700));
   if(!lead)for(const k of busy?s.hat||[1,3,5,7]:s.hat?s.hat.filter(k=>k>2):[3,7])add(b,k,(o,t)=>hit(o,t,.045,.16*soft,'highpass',7500));
