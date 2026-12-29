@@ -437,7 +437,7 @@ let ac=null,master,noise;
 function audioOn(){
  if(!ac){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});
   master=ac.createGain();const comp=ac.createDynamicsCompressor();
   comp.threshold.value=-14;comp.ratio.value=5;master.connect(comp).connect(ac.destination);
   noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);
@@ -599,7 +599,7 @@ const withSteps=(ev,s,chart)=>set.snd==='beat'?[...ev,...chart.map(n=>[n.t,(o,t)
 let anchor=null;
 function syncClock(){
  const a=ac.currentTime-performance.now()/1000;
- if(anchor===null||Math.abs(a-anchor)>.05)anchor=a;else anchor+=(a-anchor)*.05;
+ if(anchor===null||Math.abs(a-anchor)>.08)anchor=a;else anchor+=(a-anchor)*.05;
 }
 const latency=()=>Math.min(.4,ac.outputLatency||ac.baseLatency||0);
 function songTime(ms){
@@ -663,13 +663,23 @@ async function startBgm(s,wait=.06){
  if(mode==='home'&&s.id===run.s.id)newRun(true);
 }
 const preview=()=>startBgm(SONGS[set.song]);
+/* 화면이 잠깐 멈춰도 음이 빠지지 않게 AHEAD초 앞까지 미리 예약한다 */
+const AHEAD=1.2;
+/* 되풀이할 때는 남은 음을 다 예약해 두고, 끝나는 박자에 다음 바퀴의 첫 박자를 바로 잇는다 */
+function loopBgm(b){
+ while(b.ei<b.ev.length){const[t,f]=b.ev[b.ei++];f(b.bus,Math.max(ac.currentTime,b.at+t))}
+ const s=b.s,file=s.user||s.file,head=intro(s)*barLen(s),from=s.file?Math.max(0,trackAt(s)):file?Math.max(0,trackAt(s),head-1.2):head,at=b.at+b.end-from+(s.file?-.7:file?.05:0);
+ bgm={...b,ei:b.ev.findIndex(e=>e[0]>=from-.001),at,src:null,fresh:at+from};if(bgm.ei<0)bgm.ei=b.ev.length;
+ startTrack(s,at+from,from,bgm);
+}
 function pump(){
- if(bgm&&ac.state==='running'){const b=bgm,now=ac.currentTime-b.at;
-  while(b.ei<b.ev.length&&b.ev[b.ei][0]<now+.2){const[t,f]=b.ev[b.ei++];if(t>now-.05)f(b.bus,Math.max(ac.currentTime,b.at+t))}
-  if(now>b.end+.9)startBgm(b.s)}
+ if(bgm&&ac.state==='running'){if(ac.currentTime-bgm.at>bgm.end-AHEAD)loopBgm(bgm);
+  if(bgm.fresh&&ac.currentTime>=bgm.fresh){bgm.fresh=0;if(mode==='home'&&bgm.s.id===run.s.id)newRun(true)}
+  const b=bgm,now=ac.currentTime-b.at;
+  while(b.ei<b.ev.length&&b.ev[b.ei][0]<now+AHEAD){const[t,f]=b.ev[b.ei++];if(t>now-.05)f(b.bus,Math.max(ac.currentTime,b.at+t))}}
  if(!SOUNDING.includes(mode)||!run.ev)return;
  const now=ac.currentTime-run.t0;
- while(run.ei<run.ev.length&&run.ev[run.ei][0]<now+.2){const[t,f]=run.ev[run.ei++];if(t>now-.05)f(run.bus,Math.max(ac.currentTime,run.t0+t))}
+ while(run.ei<run.ev.length&&run.ev[run.ei][0]<now+AHEAD){const[t,f]=run.ev[run.ei++];if(t>now-.05)f(run.bus,Math.max(ac.currentTime,run.t0+t))}
 }
 setInterval(pump,25);
 
@@ -743,7 +753,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function songList(){
  $('songs').innerHTML=ORDER.map(i=>{const s=SONGS[i],b=`<button type="button" data-i="${i}" id="s-${esc(s.id)}"><span>${esc(s.name)}<small>${s.mood}, ${tempo(s)} BPM</small></span><span></span></button>`;
   return s.user?`<div class="mine">${b}<button type="button" data-fix="${i}">박자</button></div>`:b}).join('');
- document.querySelectorAll('#songs [data-i]').forEach(b=>b.onclick=()=>{set.song=+b.dataset.i;set.track=SONGS[set.song].user?SONGS[set.song].id:'';save();menu();preview()});
+ document.querySelectorAll('#songs [data-i]').forEach(b=>b.onclick=()=>{set.song=+b.dataset.i;set.track=SONGS[set.song].user?SONGS[set.song].id:'';save();menu();if(bgm?.s!==SONGS[set.song])preview()});
  document.querySelectorAll('#songs [data-fix]').forEach(b=>b.onclick=()=>openTrack(SONGS[+b.dataset.fix].id));
  $('e-song').innerHTML=ORDER.map(i=>`<option value="${esc(SONGS[i].id)}">${esc(SONGS[i].name)}, ${tempo(SONGS[i])} BPM</option>`).join('');
 }
@@ -1668,7 +1678,7 @@ $('quit1').onclick=$('quit2').onclick=()=>run.from==='edit'?backToEdit():goHome(
 $('calb').onclick=()=>{set.off=Math.max(-200,Math.min(200,set.off+run.med));save();$('calb').hidden=true;$('calt').textContent=`박자 보정을 ${set.off}ms로 맞췄어.`};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();stopEdit();kstop();stopBgm()}else if(ac&&RESTS.includes(mode))startBgm(run.s)});
 // 브라우저는 처음 한 번 눌러야 소리를 허락한다. 아무 데나 처음 누르면 음악이 시작된다
-addEventListener('click',()=>{if(!bgm&&RESTS.includes(mode)&&!$('file').disabled)startBgm(run.s)},true);
+addEventListener('click',()=>{if(ac&&ac.state!=='running'&&RESTS.includes(mode))ac.resume();if(!bgm&&RESTS.includes(mode)&&!$('file').disabled)startBgm(run.s)},true);
 $('bgm').onchange=e=>{set.bgm=e.target.checked;save();if(set.bgm)startBgm(run.s);else stopBgm()};
 const sheet=v=>{$('setm').hidden=!v;$(v?'setx':'gear').focus({preventScroll:true})};
 $('gear').onclick=()=>sheet(true);$('setx').onclick=()=>sheet(false);
