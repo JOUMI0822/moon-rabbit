@@ -332,14 +332,14 @@ const SONGS=[
  {id:'chukje',name:'두근두근 축제준비',mood:'직접 만든 웅장한 축제곡',bpm:110,file:'song',offset:4.4236,dur:131.21,gain:0.834,key:55,scale:[0,2,4,7,9],form:'ABCDEFGHIJKEFLM',
   A:['0...0...', '0.0.0.0.', '0.0.0..0', '0..00...'],
   B:['0.0.0..0', '0.0.0.0.', '0..00.0.', '0..00.0.'],
-  C:['0..00.0.', '000.00..', '0.0.0.00', '0.000.00'],
+  C:['0..00.0.', '000.00--', '0.0.0.00', '0.000.00'],
   D:['0.0.0.00', '0.000000', '0.0.0.00', '0.000.0.'],
   E:['0.000.0.', '0.0.0000', '0.0.0.0.', '0.000.00'],
   F:['0.000.0.', '0.0.0000', '0.000.0.', '0.000.0.'],
   G:['000.000.', '0.0.0000', '0..00000', '0.0.0000'],
   H:['00000..0', '0000000.', '0...0.0.', '0.....0.'],
   I:['0...0.0.', '0.......', '0.0.0...', '0...0.0.'],
-  J:['0...0...', '0.......', '0.0.0.0.', '0.0.0000'],
+  J:['0...0...', '0.....--', '0.0.0.0.', '0.0.0000'],
   K:['0.0.0.0.', '0.0.0000', '0.0.0.00', '0.000.0.'],
   L:['000.000.', '0.0.0000', '0.0.0.0.', '00000000'],
   M:['0.......', '........', '........', '........']}
@@ -348,7 +348,7 @@ const perBeat=s=>s.beat||2,tempo=s=>Math.round(s.bpm*2/perBeat(s)),intro=s=>s.in
 const slots=s=>s.slots||8,barLen=s=>slots(s)*30/s.bpm;   // 한 마디의 칸 수와 길이(초)
 let ORDER;const reorder=()=>{ORDER=SONGS.map((_,i)=>i).sort((a,b)=>!!SONGS[b].user-!!SONGS[a].user||tempo(SONGS[a])-tempo(SONGS[b]))};reorder(); // 내 음악 먼저, 그다음 느린 곡부터
 const DIFFS=[
- {name:'쉬움',note:'상하좌우',gap:.76,diag:false,odd:false,lead:1.25},
+ {name:'쉬움',note:'상하좌우',gap:.74,diag:false,odd:false,lead:1.25},
  {name:'보통',note:'8방향',gap:.38,diag:true,odd:false,lead:1.05},
  {name:'어려움',note:'8방향 연타',gap:.17,diag:true,odd:true,lead:.85}
 ];
@@ -367,10 +367,11 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 /* 멜로디에서 노트를 고르고, 8방향 길을 만든다 */
 function makeChart(si,di){
  const s=SONGS[si],d=DIFFS[di],e=30/s.bpm,rand=rng((s.seed??si)*97+di*31+7),B=perBeat(s),offs=di===1&&B===3&&e>.2; // 느린 세 박 장단은 보통에서도 박 사이를 쓴다
- let c=[];
+ let c=[];const hush=new Set(); // '-' = 음악이 정말로 멈추는 칸
  [...s.form].forEach((p,pi)=>s[p].forEach((bar,bi)=>[...bar].forEach((ch,k)=>{
-  if(ch==='.'||(!d.odd&&k%B&&!offs))return;
-  c.push({t:((intro(s)+pi*4+bi)*slots(s)+k)*e,w:k===0?0:k%B?3:k*2===slots(s)?1:2});
+  const at=(pi*4+bi)*slots(s)+k;if(ch==='-')hush.add(at);
+  if(ch==='.'||ch==='-'||(!d.odd&&k%B&&!offs))return;
+  c.push({k:at,t:(intro(s)*slots(s)+at)*e,w:k===0?0:k%B?3:k*2===slots(s)?1:2});
  })));
  // 센 박자부터 채우고 간격이 너무 좁으면 버린다
  let keep=[];
@@ -380,6 +381,14 @@ function makeChart(si,di){
  // 빠른 연타는 3번까지만 이어지게
  let run=0;
  keep=keep.filter((n,i,arr)=>{if(i&&n.t-arr[i-1].t<.32){if(n.w===3&&run>=3){run=0;return false}run++}else run=0;return true});
+ // 가락이 길게 늘어져도 반주는 이어진다. 그런 곳은 박마다 칸을 채워서, 음악이 정말 멈출 때만 쉬게 한다
+ let st=B;while(st*e<d.gap-.001)st+=B;
+ const near=Math.max(d.gap,.33)-.001,full=[];
+ keep.forEach((n,i)=>{
+  full.push(n);const m=keep[i+1];if(!m||(m.k-n.k)*e<Math.max(.95,st*e*1.5)-.001||s.user&&m.k-n.k>slots(s))return; // 내 음악에서 한 마디 넘게 비면 진짜 쉬는 곳이다
+  let p=n.k,first=true;
+  for(let k=Math.ceil((n.k+1)/B)*B;k<m.k;k+=B)if((k-p)*e>=(first&&p%B?near:st*e-.001)&&(m.k-k)*e>=near&&!hush.has(k)){full.push({k,t:(intro(s)*slots(s)+k)*e,w:2});p=k;first=false}
+ });keep=full;
  let x=0,y=0,last=0;const seen=[[0,0]],used=Array(8).fill(0),nd=d.diag?8:4;
  return keep.map((n,i)=>{
   const fast=i&&n.t-keep[i-1].t<.32;
@@ -1187,7 +1196,7 @@ let ed=null,sel=0,undo=[],dirty=false,recFrom=0,recOld=[],nowCell=-1;
 const arrow=(d,c)=>`<svg viewBox="-12 -12 24 24" aria-hidden="true"><path transform="rotate(${d*45})" fill="${c}" d="M10 0L1-9v5h-10v8H1v5z"/></svg>`;
 const DN=['오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위','위','오른쪽 위'];
 const eSong=()=>songOf(ed),phrase=()=>slots(eSong())*4,noteAt=k=>ed.notes.find(v=>v>>3===k);
-const isMel=k=>{const s=eSong(),n=slots(s),b=Math.floor(k/n);return s[s.form[b>>2]][b&3][k%n]!=='.'};
+const isMel=k=>{const s=eSong(),n=slots(s),b=Math.floor(k/n);return!'.-'.includes(s[s.form[b>>2]][b&3][k%n])};
 const say=t=>{$('e-msg').textContent=t};
 function openEditor(m,isDraft){
  audioOn().catch(()=>{});
