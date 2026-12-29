@@ -637,9 +637,12 @@ function newRun(demo,custom=null,from=''){
    while(run.i<run.chart.length&&run.chart[run.i].t<t){const n=run.chart[run.i++];n.j=0;run.px=run.fx=n.x;run.py=run.fy=n.y;run.look=DIRS[n.d]}
    cam.x=run.px;cam.y=run.py}}
 }
+let playTry=null;
 async function play(custom=null,from=''){
  try{await audioOn()}catch(e){}
- const want=custom?songOf(custom):SONGS[set.song];if(!await loadTrack(want))return;
+ const want=custom?songOf(custom):SONGS[set.song],go=$('start'),was=go.textContent,my=playTry=Symbol();
+ const wait=setTimeout(()=>{go.textContent='음악 불러오는 중'},250),ok=await loadTrack(want);clearTimeout(wait);if(go.textContent==='음악 불러오는 중')go.textContent=was;
+ if(!ok||my!==playTry||document.hidden)return;
  newRun(false,custom,from);anchor=null;
  run.bus=ac.createGain();run.bus.connect(master);
  run.ev=withSteps(arrange(run.s),run.s,run.chart);run.t0=ac.currentTime+.5;startTrack(run.s,run.t0,0);syncClock();
@@ -1512,12 +1515,25 @@ function trim(b){
  const cut=i-Math.round(HEAD*R);if(Math.abs(cut)<R*.002)return b;
  const o=ac.createBuffer(b.numberOfChannels,b.length-Math.min(0,cut),R);for(let c=0;c<b.numberOfChannels;c++)o.copyToChannel(b.getChannelData(c).subarray(Math.max(0,cut)),c,Math.max(0,-cut));return o;
 }
+/* 소리 자료는 페이지 맨 끝에 있다. 다 내려받기 전에 읽으면 반쪽이라서 끝까지 기다린다 */
+const pageDone=()=>document.readyState!=='loading'?Promise.resolve():new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+/* 압축을 푼다. 기기가 못 풀거나 답이 없으면 메모리를 훨씬 덜 쓰는 방식으로 한 번 더 해 본다 */
+async function decode(get){
+ const go=(c,ms)=>new Promise((ok,no)=>{setTimeout(()=>no(new Error('늦음')),ms);c.decodeAudioData(get(),ok,no)?.catch?.(no)});
+ try{return await go(ac,15000)}catch(e){return go(new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,22050),30000)}
+}
+let trackJob=null;
 async function loadTrack(s){
- if(s.band&&!kit){try{await loadKit()}catch(e){}return true}
+ const say2=t=>{$('addmsg').textContent=t;if(mode==='edit')say(t)};
+ if(s.band&&!kit){try{await pageDone();await loadKit()}catch(e){}return true}
  if(!s.user&&!s.file)return true;if(trackBuf.id===s.id)return true;
- const say2=t=>{$('addmsg').textContent=t;if(mode==='edit')say(t)};say2('음악 불러오는 중');
- try{trackBuf={id:null,buf:null};let buf=await ac.decodeAudioData(s.file?unpack($(s.file).textContent):recs.get(s.id).file.slice(0));if(s.file)buf=trim(buf);trackBuf={id:s.id,buf};say2('');return true}
- catch(e){say2('이 음악을 열지 못했어. 지우고 다시 추가해 봐.');return false}
+ say2(document.readyState==='loading'?'음악 내려받는 중. 조금만 기다려 줘.':'음악 불러오는 중');
+ // 같은 곡을 여러 번 눌러도 한 번만 푼다
+ if(trackJob?.id!==s.id){trackBuf={id:null,buf:null};const job=trackJob={id:s.id};
+  job.p=(async()=>{if(s.file)await pageDone();const b=await decode(s.file?()=>unpack($(s.file).textContent):()=>recs.get(s.id).file.slice(0));return s.file?trim(b):b})();
+  job.p.catch(()=>{}).then(()=>{if(trackJob===job)trackJob=null})}
+ try{const buf=await trackJob.p;trackBuf={id:s.id,buf};say2('');return true}
+ catch(e){say2(s.file?'이 음악을 열지 못했어. 한 번 더 눌러 봐.':'이 음악을 열지 못했어. 지우고 다시 추가해 봐.');return false}
 }
 /* 기록에서 노래 하나를 만든다. 소리가 커지는 순간이 있는 칸을 멜로디 칸으로 삼는다 */
 function trackSong(x){
