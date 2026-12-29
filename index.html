@@ -191,13 +191,11 @@ input[type=number]{font:18px Jua,sans-serif;text-align:center;color:var(--ink);b
    <label for="snd" class="pick">이동 소리<select id="snd"><option value="beat">박자에 맞춰</option><option value="tap">내 스와이프에 맞춰</option><option value="off">끄기</option></select></label>
    <label for="off">박자 보정<input type="range" id="off" min="-200" max="200" step="5"><output id="offo"></output></label>
    <label for="safe">연습 모드<input type="checkbox" id="safe"><output></output></label>
-   <label for="tap">연타 톡톡<input type="checkbox" id="tap"><output></output></label>
-   <p>켜면 연타(노란 줄)는 첫 칸만 긋고, 동그란 점이 있는 칸은 화면 아무 데나 톡톡 쳐. 가던 방향으로 쭉 가. 그어도 돼.</p>
    <label for="fps">프레임 표시<input type="checkbox" id="fps"><output></output></label>
    <p>연습 모드에서는 체력이 다 닳아도 끝까지 할 수 있어. 치는 게 자꾸 "느림"이면 보정을 오른쪽으로 옮겨.</p>
    <p>고리가 칸에 딱 붙는 순간 화살표 방향으로 그어. 손을 떼지 않고 이어서 그어도 돼.</p>
    <p>별, 연꽃, 방석, 조개 모양 칸은 쉬는 칸이야. 색이 가운데까지 다 차면 출발해. 노란 육각 칸은 연속 구간의 시작과 끝이야.</p>
-   <p class="keys">키보드: 방향키(대각선은 두 개를 같이), 또는 Q W E / A D / Z X C. 연타는 스페이스바. 멈춤은 Esc.</p>
+   <p class="keys">키보드: 방향키(대각선은 두 개를 같이), 또는 Q W E / A D / Z X C. 멈춤은 Esc.</p>
    <button type="button" class="hot" id="cred">노래와 소리 출처 보기</button>
 </div></div>
 
@@ -392,16 +390,13 @@ function makeChart(si,di){
  let x=0,y=0,last=0;const seen=[[0,0]],used=Array(8).fill(0),nd=d.diag?8:4;
  return keep.map((n,i)=>{
   const fast=i&&n.t-keep[i-1].t<.32;
-  let best=0,bs=-1e9,row=0;
-  if(set.tap)while(keep[i+row+1]&&keep[i+row+1].t-keep[i+row].t<.32)row++; // 뒤에 이어질 연타 수
-  if(set.tap&&fast){x+=DIRS[last][0];y+=DIRS[last][1];seen.push([x,y]);return{t:n.t,d:last,x,y,fast,j:null}} // 연타는 같은 방향으로 곧게
+  let best=0,bs=-1e9;
   for(let k=0;k<8;k+=d.diag?1:2){
    const nx=x+DIRS[k][0],ny=y+DIRS[k][1];let sc=rand()*3;
    const turn=Math.min((k-last+8)%8,(last-k+8)%8);
    if(turn===0)sc-=fast?-1:.8;
    if(fast&&turn>2)sc-=3;
    sc-=(used[k]-i/nd)*.9; // 8방향이 골고루 나오게
-   for(let j=1;j<=row;j++)if(seen.slice(-14).some(q=>q[0]===nx+DIRS[k][0]*j&&q[1]===ny+DIRS[k][1]*j))sc-=40; // 곧게 뻗을 자리가 비어 있는 쪽으로
    // 지나온 떡과 겹치거나 붙지 않게
    seen.slice(-8).forEach((q,j,a)=>{
     const dist=Math.max(Math.abs(q[0]-nx),Math.abs(q[1]-ny));
@@ -417,7 +412,7 @@ const trackAt=s=>intro(s)*barLen(s)-s.offset/(s.rate||1);
 const songEnd=s=>s.user||s.file?Math.min((intro(s)+s.form.length*4)*barLen(s),trackAt(s)+s.dur/(s.rate||1)):(intro(s)+s.form.length*4)*barLen(s);
 
 /* ---------- 저장 ---------- */
-let set={vol:80,off:0,sens:5,snd:'beat',safe:false,bgm:true,tap:true,song:0,diff:1,char:0,map:0,best:{}};
+let set={vol:80,off:0,sens:5,snd:'beat',safe:false,bgm:true,song:0,diff:1,char:0,map:0,best:{}};
 try{set=Object.assign(set,JSON.parse(localStorage.getItem('moonrabbit')||'{}'))}catch(e){}
 if(!(set.song<SONGS.length))set.song=0; // 내 음악은 저장소를 읽은 뒤에 고른다
 const save=()=>{try{localStorage.setItem('moonrabbit',JSON.stringify({...set,song:SONGS[set.song].user?0:set.song}))}catch(e){}};
@@ -743,7 +738,7 @@ function menu(){
   const r=set.best[SONGS[ORDER[i]].id+set.diff];b.lastChild.textContent=r?`${r.g}  ${r.s.toLocaleString('ko-KR')}`:'기록 없음'});
  document.querySelectorAll('#diffs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===set.diff));
  for(const k of['','2']){$('sens'+k).value=set.sens;$('senso'+k).textContent=set.sens}
- $('snd').value=set.snd;$('vol').value=set.vol;$('volo').textContent=set.vol;$('off').value=set.off;$('offo').textContent=(set.off>0?'+':'')+set.off+'ms';$('safe').checked=set.safe;$('fps').checked=!!set.fps;$('bgm').checked=set.bgm;$('tap').checked=set.tap;
+ $('snd').value=set.snd;$('vol').value=set.vol;$('volo').textContent=set.vol;$('off').value=set.off;$('offo').textContent=(set.off>0?'+':'')+set.off+'ms';$('safe').checked=set.safe;$('fps').checked=!!set.fps;$('bgm').checked=set.bgm;
 }
 /* ---------- 입력 ---------- */
 const cv=$('cv'),touches=new Map();
@@ -768,18 +763,14 @@ function track(p,x,y,t){
  const q=p.dir===null?[p.ax,p.ay]:back(need*.67)||[p.ax,p.ay],ang=Math.atan2(y-q[1],x-q[0]),turn=p.dir===null?undefined:angDiff(ang,p.dir);
  p.dir=ang;p.armed=false;return{ang,turn};
 }
-/* 연타 칸은 톡 치기만 해도 방금 가던 방향으로 간다. 친 방향(라디안)을 돌려준다 */
-const tappable=i=>{const n=run.chart[i],q=run.chart[i-1];return!!(set.tap&&n&&q&&n.fast&&n.d===q.d)};
-function tap(ms){if(mode!=='play'||!tappable(run.i))return null;const a=run.chart[run.i].d*Math.PI/4;swipe(a,ms);return a}
-const fresh=(p,s)=>{const a=p.tap;p.tap=null;return a==null||angDiff(a,s.ang)>.6}; // 톡 친 손가락이 같은 쪽으로 미끄러진 건 한 번만 센다
 cv.addEventListener('pointerdown',e=>{
  if(mode==='edit'){document.activeElement?.blur?.();laying=true;layAt(e.clientX,e.clientY,true);return}
- const f=finger(e.clientX,e.clientY,e.timeStamp);f.tap=tap(e.timeStamp);touches.set(e.pointerId,f);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ touches.set(e.pointerId,finger(e.clientX,e.clientY,e.timeStamp));try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{
  if(mode==='edit'){if(laying)layAt(e.clientX,e.clientY,false);return}
  const p=touches.get(e.pointerId);if(!p)return;
  const all=e.getCoalescedEvents?e.getCoalescedEvents():[];
- for(const c of all.length?all:[e]){const s=track(p,c.clientX,c.clientY,c.timeStamp||e.timeStamp);if(s&&fresh(p,s))swipe(s.ang,(c.timeStamp||e.timeStamp)-20*reach()/24,s.turn)} // 손가락이 움직이는 데 걸린 시간만큼 당겨 준다
+ for(const c of all.length?all:[e]){const s=track(p,c.clientX,c.clientY,c.timeStamp||e.timeStamp);if(s)swipe(s.ang,(c.timeStamp||e.timeStamp)-20*reach()/24,s.turn)} // 손가락이 움직이는 데 걸린 시간만큼 당겨 준다
 });
 for(const x of['pointerup','pointercancel'])cv.addEventListener(x,e=>{touches.delete(e.pointerId);laying=false});
 for(const x of['touchstart','touchmove'])cv.addEventListener(x,e=>e.preventDefault(),{passive:false});
@@ -790,7 +781,6 @@ addEventListener('keydown',e=>{
  if(mode==='edit'&&editKey(e))return;
  if(e.code==='Escape'){if(mode==='rec'||mode==='listen')return stopEdit();if(mode==='play')pause();else if(mode==='pause')resume();return}
  if((mode!=='play'&&mode!=='rec')||e.repeat)return;
- if(e.code==='Space'){e.preventDefault();tap(e.timeStamp);return}
  if(e.code in KEY){e.preventDefault();swipe(KEY[e.code]*Math.PI/4,e.timeStamp)}
  else if(ARR[e.code]){
   e.preventDefault();const[x,y]=ARR[e.code];
@@ -1021,7 +1011,6 @@ function restShape(id,x,y,r){
  g.closePath();
 }
 const RESTC={sky:['#ffd84a','#c98a12'],pond:['#f7a3c0','#b84a78'],season:['#e2574c','#8f2a2a'],sea:['#ffb36b','#c26a2e']};
-let dots=false;
 function tile(x,y,d,r,a,past,rest){
  const map=tileMap,c=map.tile,diag=d!==null&&d%2;
  g.globalAlpha=a;
@@ -1043,9 +1032,7 @@ function tile(x,y,d,r,a,past,rest){
  if(map.id==='season'){g.moveTo(x-r*.7,y+r*.3);g.lineTo(x-r*.45,y+r*.55);g.lineTo(x-r*.5,y+r*.75);g.moveTo(x+r*.85,y-r*.1);g.lineTo(x+r*.68,y+r*.12)}
  g.stroke();
  g.strokeStyle='#ffffff88';g.lineWidth=r*.07;g.beginPath();g.ellipse(x,y,r*.85,r*.79,0,3.4,4.9);g.stroke();
- if(dots&&d!==null&&!past){ // 톡 치는 칸: 화살표 대신 점과 고리
-  const q=diag?'#fff':INK;fillEll(x,y,r*.27,r*.25,q);g.strokeStyle=q;g.lineWidth=r*.1;g.beginPath();g.ellipse(x,y,r*.52,r*.49,0,0,7);g.stroke();
- }else if(d!==null&&!past){
+ if(d!==null&&!past){
   g.save();g.translate(x,y);g.rotate(d*Math.PI/4);g.fillStyle=diag?'#fff':INK;
   const s=r*.56;g.beginPath();g.moveTo(s,0);g.lineTo(s*.05,-s*.82);g.lineTo(s*.05,-s*.32);g.lineTo(-s*.85,-s*.32);g.lineTo(-s*.85,s*.32);g.lineTo(s*.05,s*.32);g.lineTo(s*.05,s*.82);g.closePath();g.fill();g.restore();
  }
@@ -1096,7 +1083,7 @@ function frame(now){
  const on=r.i&&!ED?rest(r.i-1):null,here=on&&!on.mark?on:null,waiting=here&&(nx.t-t)>Math.min(r.lead,1.5*spb,(nx.t-r.chart[r.i-1].t)*.45); // 아직 쉬는 중이면 다음 칸은 흐리게
  if(ED||r.i<4)tile(sx(0),sy(0),null,R,ED||!r.i?1:1-r.i*.25,!ED&&r.i>0);
  for(let i=from;i<r.i;i++){const n=r.chart[i],q=r.i-1-i;tile(sx(n.x),sy(n.y),ED?n.d:null,ED?R:R*(1-q*.1),ED?1:1-q*.25,!ED,rest(i))}
- for(let i=to-1;i>=r.i;i--){const n=r.chart[i],q=i-r.i;dots=!ED&&tappable(i);tile(sx(n.x),sy(n.y),n.d,R*(ED?1:1-q*.05),ED?.55:(1-q*.2)*(waiting?.45:1),false,rest(i));dots=false}
+ for(let i=to-1;i>=r.i;i--){const n=r.chart[i],q=i-r.i;tile(sx(n.x),sy(n.y),n.d,R*(ED?1:1-q*.05),ED?.55:(1-q*.2)*(waiting?.45:1),false,rest(i))}
  // 놓을 수 있는 자리
  if(ED){g.setLineDash([C*.09,C*.09]);g.lineCap='butt';for(const[dx,dy]of DIRS){const x=sx(r.px+dx),y=sy(r.py+dy);ell(x,y,R*1.1,R*1.1);g.strokeStyle=INK;g.lineWidth=C*.075;g.stroke();g.strokeStyle=MOON;g.lineWidth=C*.045;g.stroke();
   fillEll(x,y,R*.16,R*.16,MOON)}g.setLineDash([])}
@@ -1476,7 +1463,6 @@ for(const k of['sens','sens2'])$(k).oninput=e=>{set.sens=+e.target.value;save();
 }
 $('vol').oninput=e=>{set.vol=+e.target.value;if(master)master.gain.value=(set.vol/100)**2;save();menu()};
 $('off').oninput=e=>{set.off=+e.target.value;save();menu()};
-$('tap').onchange=e=>{set.tap=e.target.checked;save();newRun(true)};
 $('fps').onchange=e=>{set.fps=e.target.checked;save()};
 $('snd').onchange=e=>{set.snd=e.target.value;save()};
 $('safe').onchange=e=>{set.safe=e.target.checked;save()};
