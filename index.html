@@ -73,11 +73,14 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--hot);justify-self
  #fold{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:-16px 0 -10px;font-size:16px;touch-action:none}
  #fold svg{transition:transform .25s}#fold span+span{display:none}
  #home .panel{overscroll-behavior:contain}
+ #start{position:sticky;bottom:0;z-index:1;box-shadow:0 5px 0 #8d1537,0 0 0 8px var(--cream),0 24px 0 8px var(--cream)}
+ #start:active{box-shadow:0 1px 0 #8d1537,0 0 0 8px var(--cream),0 24px 0 8px var(--cream)}
  .panel.low{padding-bottom:20px;touch-action:none;box-shadow:0 60vh 0 var(--cream)}
  .panel.low>#tabs,.panel.low>#pages{display:none}
  .panel.low #fold svg{transform:rotate(180deg)}.panel.low #fold span{display:none}.panel.low #fold span+span{display:inline}
 }
-@media(max-height:760px) and (max-width:679px){#songs{gap:6px;max-height:max(112px,calc(72vh - 350px))}#chars,#maps{max-height:max(270px,calc(72vh - 192px))}.panel{gap:8px;padding-top:12px}}
+@media(max-height:630px) and (max-width:679px){#home .panel{max-height:max(72vh,min(454px,calc(100vh - 84px)))}}
+@media(max-height:800px) and (max-width:679px){#songs{gap:6px;max-height:max(112px,calc(72vh - 350px))}#chars,#maps{max-height:max(270px,calc(72vh - 192px))}.panel{gap:8px;padding-top:12px}}
 
 #mine{display:grid;gap:8px;max-height:300px;overflow-y:auto;overscroll-behavior:contain}
 #mine>div{background:#fbe3d6;border-radius:14px;padding:8px 10px 8px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
